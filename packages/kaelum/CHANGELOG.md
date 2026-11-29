@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.4](https://github.com/kaelumjs/kaelum/compare/kaelum-v2.0.0-alpha.3...kaelum-v2.0.0-alpha.4) (2026-11-29)
+
+
+### Features
+
+* add app.group for routes that share a prefix and middleware ([a91530a](https://github.com/kaelumjs/kaelum/commit/a91530afa4be3def799363a712a30362ade0127b))
+* add app.group for routes that share a prefix and middleware ([#108](https://github.com/kaelumjs/kaelum/issues/108)) ([cbb9227](https://github.com/kaelumjs/kaelum/commit/cbb92271f98e33a4d2db63c8e6ded6e036d3199f))
+
 ## [2.0.0-alpha.3](https://github.com/kaelumjs/kaelum/compare/kaelum-v2.0.0-alpha.2...kaelum-v2.0.0-alpha.3) (2026-11-25)
 
 
