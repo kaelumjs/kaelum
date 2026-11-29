@@ -6,6 +6,7 @@ export default kaelum;
 
 export { Kaelum, kaelum } from "./app.js";
 export type { CloseHook, Plugin } from "./app.js";
+export { RouteGroup } from "./routing/group.js";
 export type {
   BodyOptions,
   CorsOptions,

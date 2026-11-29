@@ -16,6 +16,7 @@ import { createRequestLogger } from "./middleware/request-logger.js";
 import { serveStatic } from "./middleware/static.js";
 import { serverTiming } from "./middleware/timing.js";
 import { prettyJsonOnQuery, redirectMap, trailingSlashRedirect } from "./middleware/urls.js";
+import { RouteGroup, resourceTree } from "./routing/group.js";
 import { RouteTable, sendResult } from "./routing/table.js";
 import { testingState } from "./testing-state.js";
 import { flattenTree } from "./routing/tree.js";
@@ -46,7 +47,6 @@ type PluginArgs<Options> = undefined extends Options ? [options?: Options] : [op
 /** A function run when the app closes. May be async. */
 export type CloseHook = () => unknown;
 
-const RESOURCE_KEYS: ReadonlySet<string> = new Set(["use", "list", "create", "get", "update", "replace", "remove"]);
 
 /**
  * A Kaelum application.
@@ -206,27 +206,26 @@ export class Kaelum {
    * });
    */
   resource<const P extends string, T>(path: P, actions: ResourceActions<T, P>): this {
-    if (typeof actions !== "object" || actions === null || Array.isArray(actions)) {
-      throw new TypeError(`resource ${path}: expected an object of actions`);
-    }
+    return this.#register(path, resourceTree(path, actions));
+  }
 
-    const given = actions as Record<string, unknown>;
-    const unknown = Object.keys(given).find((key) => !RESOURCE_KEYS.has(key));
-    if (unknown !== undefined) {
-      throw new TypeError(
-        `resource ${path}: unknown key "${unknown}". Expected ${[...RESOURCE_KEYS].join(", ")}`
-      );
-    }
-
-    const item = defined({ get: given.get, patch: given.update, put: given.replace, delete: given.remove });
-    const tree = defined({
-      use: given.use,
-      get: given.list,
-      post: given.create,
-      "/:id": Object.keys(item).length > 0 ? item : undefined,
-    });
-
-    return this.#register(path, tree);
+  /**
+   * Routes that share a path prefix and middleware. Paths given to the group
+   * are relative to the prefix, and the prefix's params are typed in `c.params`.
+   * The middleware runs only for the routes registered through the group.
+   *
+   * @example
+   * const api = app.group("/api/orgs/:orgId", requireUser);
+   *
+   * api.route("/projects", {
+   *   get: (c) => listProjects(c.params.orgId), // GET /api/orgs/:orgId/projects
+   * });
+   *
+   * const admin = api.group("/admin", requireAdmin); // nested: both checks run
+   * admin.get("/audit", (c) => audit(c.params.orgId));
+   */
+  group<const P extends string>(prefix: P, ...middleware: Middleware[]): RouteGroup<P> {
+    return new RouteGroup(prefix, middleware, (path, tree) => void this.#register(path, tree));
   }
 
   /**
@@ -362,11 +361,6 @@ function closeServer(server: Server, timeout: number): Promise<void> {
       resolve();
     });
   });
-}
-
-/** A copy of `object` without its `undefined` values. */
-function defined(object: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 }
 
 /**

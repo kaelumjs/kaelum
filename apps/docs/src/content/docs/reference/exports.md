@@ -12,6 +12,7 @@ sidebar:
 | `kaelum` (also the default export) | function | [App](/reference/app/) |
 | `Kaelum` | class | [App](/reference/app/) |
 | `Context` | class | [Context](/guide/context/) |
+| `RouteGroup` | class, made by `app.group()` | [Groups](/guide/routing/#groups) |
 | `HttpError` | class | [Errors](/guide/errors/) |
 | `k` | schema builder | [Validation](/guide/validation/#the-k-builder) |
 | `rateLimit`, `ipRestriction`, `serveStatic` | middleware factories | [Middleware factories](/reference/middleware/) |
