@@ -15,7 +15,7 @@ Kaelum 2.0 replaces the 1.x API. The app is no longer an Express app with method
 | `app.setConfig({ ... })` | `kaelum({ ... })`, see [Configuration](/guide/configuration/) |
 | `app.addRoute(path, tree)` | `app.route(path, tree)` |
 | `app.apiRoute("users", tree)` | `app.route("/users", tree)` or `app.resource("/users", actions)` |
-| `app.group(prefix, ...mw)` | a sub-path in the tree with `use` |
+| `app.group(prefix, ...mw)` | `app.group(prefix, ...mw)`, with `route`, `resource` and the shortcuts inside |
 | `app.setMiddleware(path, mw)` | `app.use(path, mw)` |
 | `(req, res) => res.json(data)` | `(c) => data` |
 | `res.ok()`, `res.created()`, ... | `c.ok()`, `c.created()`, ... |

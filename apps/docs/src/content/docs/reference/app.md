@@ -26,6 +26,7 @@ const app = kaelum(options);
 | `app.route(path, tree)` | register a route tree. See [Routing](/guide/routing/) |
 | `app.resource(path, actions)` | CRUD routes by convention: `list`, `create`, `get`, `update`, `replace`, `remove`, `use` |
 | `app.get(path, endpoint)` | one `GET` route. Also `post`, `put`, `patch`, `delete` |
+| `app.group(prefix, ...middleware)` | a `RouteGroup` with `route`, `resource`, the shortcuts and `group`, under a shared prefix and middleware. See [Groups](/guide/routing/#groups) |
 | `app.routes()` | every registered endpoint: `{ method, path }[]` |
 
 All return the app, so calls can be chained. Registering a method and path twice throws.

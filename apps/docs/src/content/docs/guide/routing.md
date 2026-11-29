@@ -92,6 +92,42 @@ userRoutes(app);
 app.start();
 ```
 
+## Groups
+
+`app.group(prefix, ...middleware)` shares a path prefix and middleware between routes, including routes registered from other files:
+
+```ts
+const api = app.group("/api/orgs/:orgId", requireUser);
+
+api.route("/projects", {
+  get: (c) => db.projects.list(c.params.orgId), // GET /api/orgs/:orgId/projects
+  "/:id": { get: (c) => db.projects.find(c.params.id) },
+});
+
+api.resource("/invites", { list: (c) => db.invites.list(c.params.orgId) });
+```
+
+- Paths are relative to the prefix, and the prefix's params are typed in `c.params`.
+- The group's middleware runs before the tree's own `use`, and only for the routes registered through the group.
+- A group has `route`, `resource`, the method shortcuts and `group`, for nesting:
+
+```ts
+const admin = api.group("/admin", requireAdmin); // requireUser, then requireAdmin
+admin.get("/audit", (c) => db.audit(c.params.orgId));
+```
+
+A route file can receive a group instead of the app:
+
+```ts title="src/routes/projects.ts"
+import type { RouteGroup } from "kaelum";
+
+export default function projectRoutes(api: RouteGroup<"/api/orgs/:orgId">) {
+  api.route("/projects", { get: (c) => db.projects.list(c.params.orgId) });
+}
+```
+
+For a prefix and middleware used by a single tree, nesting inside the tree is simpler: `app.route("/api", { use: [requireUser], "/projects": { ... } })`.
+
 ## Resources
 
 `app.resource` registers CRUD routes by convention. Only the actions you give are registered:
