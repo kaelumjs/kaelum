@@ -17,7 +17,7 @@ sidebar:
 | `k` | schema builder | [Validation](/guide/validation/#the-k-builder) |
 | `rateLimit`, `ipRestriction`, `serveStatic` | middleware factories | [Middleware factories](/reference/middleware/) |
 
-Types: `KaelumOptions`, `BodyOptions`, `CorsOptions`, `CsrfConfig`, `CsrfOptions`, `HealthOptions`, `RequestIdOptions`, `ShutdownOptions`, `TimingOptions`, `RateLimitOptions`, `RateLimitStore`, `IpRestrictionOptions`, `ServeStaticOptions`, `RouteTree`, `ResourceActions`, `SingleEndpoint`, `EndpointObject`, `StaticOptions`, `ViewsOptions`, `RedirectTarget`, `Handler`, `Middleware`, `Method`, `ParamsOf`, `RouteInfo`, `Plugin`, `CloseHook`, `ContextRequest`, `ContextResponse`, `Responded`, `ErrorBody`, `HttpErrorOptions`, `Logger`, `LogEntry`, `LogLevel`, `LogSink`, `Infer`, `KSchema`, `StandardSchemaV1`, `InferOutput`, `ValidationIssue`, `ValidationSource`.
+Types: `KaelumOptions`, `BodyOptions`, `CorsOptions`, `CsrfConfig`, `CsrfOptions`, `HealthOptions`, `RequestIdOptions`, `ShutdownOptions`, `TimingOptions`, `RateLimitOptions`, `RateLimitStore`, `IpRestrictionOptions`, `ServeStaticOptions`, `RouteTree`, `ResourceActions`, `SingleEndpoint`, `EndpointObject`, `StaticOptions`, `ViewsOptions`, `RedirectTarget`, `Handler`, `Middleware`, `Method`, `ParamsOf`, `RouteInfo`, `Plugin`, `CloseHook`, `ContextRequest`, `ContextResponse`, `Responded`, `Variables`, `FileOptions`, `ErrorBody`, `HttpErrorOptions`, `Logger`, `LogEntry`, `LogLevel`, `LogSink`, `Infer`, `KSchema`, `StandardSchemaV1`, `InferOutput`, `ValidationIssue`, `ValidationSource`.
 
 ## `kaelum/testing`
 

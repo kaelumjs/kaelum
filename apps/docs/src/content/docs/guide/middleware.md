@@ -51,7 +51,7 @@ export const requireApiKey: Middleware = (req, res, next) => {
 
 Async middleware works: a rejected promise is treated like `next(err)`.
 
-To hand data to the handler, put it on `res.locals` and read it with `c.res.raw.locals`. See [Context](/guide/context/#per-request-values).
+To hand data to the handler, put it on `res.locals` and read it with `c.get("name")`. See [Context](/guide/context/#per-request-values).
 
 ## Built-in middleware
 

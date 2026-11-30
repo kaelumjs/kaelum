@@ -17,6 +17,7 @@ import { serveStatic } from "./middleware/static.js";
 import { serverTiming } from "./middleware/timing.js";
 import { prettyJsonOnQuery, redirectMap, trailingSlashRedirect } from "./middleware/urls.js";
 import { RouteGroup, resourceTree } from "./routing/group.js";
+import { suggestRoutes } from "./routing/suggest.js";
 import { RouteTable, sendResult } from "./routing/table.js";
 import { testingState } from "./testing-state.js";
 import { flattenTree } from "./routing/tree.js";
@@ -101,7 +102,7 @@ export class Kaelum {
       this.route(path, { get: healthHandler(check) } as RouteTree<unknown, string>);
     }
 
-    this.express.use(notFoundHandler(config.notFound, config.logger));
+    this.express.use(notFoundHandler(config.notFound, config.logger, () => this.routes()));
     this.express.use(errorHandler(config.onError, config.logger));
   }
 
@@ -452,16 +453,30 @@ function useViewEngine(app: Express, { engine, dir }: { engine: string; dir: str
 type NotFound = ResolvedOptions["notFound"];
 type OnError = ResolvedOptions["onError"];
 
-function notFoundHandler(custom: NotFound, sink: LogSink) {
+/**
+ * The default 404. In development it lists registered routes close to the
+ * path, to catch typos; in production and tests it stays bare.
+ */
+function notFoundError(req: Request, routes: () => RouteInfo[]): HttpError {
+  const env = process.env.NODE_ENV;
+  if (env === "production" || env === "test") return new HttpError(404);
+
+  const suggestions = suggestRoutes(req.path, routes());
+  return suggestions.length > 0
+    ? new HttpError(404, undefined, { details: { didYouMean: suggestions } })
+    : new HttpError(404);
+}
+
+function notFoundHandler(custom: NotFound, sink: LogSink, routes: () => RouteInfo[]) {
   if (!custom) {
-    return (_req: Request, _res: Response, next: NextFunction): void => next(new HttpError(404));
+    return (req: Request, _res: Response, next: NextFunction): void => next(notFoundError(req, routes));
   }
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       res.status(404);
       const result = await custom(new Context(req, res, undefined, sink));
-      if (result === undefined && !res.headersSent) return next(new HttpError(404));
+      if (result === undefined && !res.headersSent) return next(notFoundError(req, routes));
       sendResult(result, res);
     } catch (err) {
       next(err);

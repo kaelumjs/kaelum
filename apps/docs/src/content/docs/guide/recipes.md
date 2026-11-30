@@ -35,14 +35,24 @@ import { requireUser } from "../middlewares/auth.ts";
 export default function accountRoutes(app: Kaelum) {
   app.route("/account", {
     use: [requireUser],
-    get: (c) => c.res.raw.locals.user,
+    get: (c) => c.get("user"),
     "/sessions": {
       delete: async (c) => {
-        await sessions.revokeAll(c.res.raw.locals.user.id);
+        await sessions.revokeAll(c.get("user").id);
         return c.noContent();
       },
     },
   });
+}
+```
+
+In TypeScript, declare `user` once to type it in `c.get` and `res.locals`:
+
+```ts title="src/types.ts"
+declare module "kaelum" {
+  interface Variables {
+    user: { id: string; email: string };
+  }
 }
 ```
 
