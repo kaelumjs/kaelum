@@ -52,7 +52,8 @@ Call it from `src/app.ts`: `projectRoutes(app)`. For plain CRUD, `app.resource(p
 - Handlers take one argument, `c`. Return the data, or use `c.created()`, `c.noContent()`, `c.redirect()`. Do not use `res.json()` / `res.send()`.
 - Validate input with `body`, `query` or `params` schemas on the endpoint (`k` from kaelum, or Zod/Valibot). Query strings and params are strings: use `k.coerce.number()` for numbers.
 - For errors, throw `HttpError(status, message)` or return `c.notFound()`, `c.badRequest()`, ... Never send error bodies by hand.
-- Middleware is plain Express `(req, res, next)`. Pass data to handlers on `res.locals` and read it with `c.res.raw.locals`.
+- Middleware is plain Express `(req, res, next)`. Pass data to handlers on `res.locals` and read it with `c.get("name")`. Declare those variables once in `declare module "kaelum" { interface Variables { ... } }` to type both sides.
+- Cookies: read `c.cookies`, set `c.cookie(name, value)`. Files: `c.file(path)` and `c.download(path)`, with `{ root }` when the path comes from the request.
 - Configuration goes in the `kaelum({ ... })` options in `src/app.ts`. Do not add helmet, cors, body-parser, morgan, serve-static or a request-id package: Kaelum has them. Turn CORS, rate limiting or CSRF on with `security: { ... }`.
 - Log with `c.log.info(message, data)` in handlers (it carries the request ID), not `console.log`.
 - Clean up resources (database, queues) in `app.onClose(() => ...)`.

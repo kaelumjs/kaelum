@@ -87,4 +87,6 @@ For pages that do not exist, [`notFound`](/guide/pages/#custom-404-page) is usua
 
 ## Errors from Express middleware
 
+In development (when `NODE_ENV` is neither `production` nor `test`), a 404 lists registered routes close to the requested path under `details.didYouMean`, to catch typos.
+
 Errors from Express middleware that carry a 4xx `status`, such as a malformed JSON body or a body over the size limit, keep their status and message.

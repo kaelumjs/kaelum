@@ -83,23 +83,57 @@ if (c.res.sent) return;   // true once the response has started
 
 ## Per-request values
 
-`c.set` and `c.get` keep values for the rest of the request:
+Middleware and handlers share values through `res.locals`. In a handler, read them with `c.get` and write them with `c.set`:
 
 ```ts
-c.set("startedAt", Date.now());
-const startedAt = c.get<number>("startedAt");
-```
-
-Express middleware runs before the context exists. To pass data from a middleware to a handler, use `res.locals`:
-
-```ts
-const loadUser: Middleware = (req, res, next) => {
-  res.locals.user = decodeToken(req.get("authorization"));
+const loadUser: Middleware = async (req, res, next) => {
+  res.locals.user = await sessions.verify(req.get("authorization"));
   next();
 };
 
-app.get("/me", { use: [loadUser], handler: (c) => c.res.raw.locals.user });
+app.get("/me", { use: [loadUser], handler: (c) => c.get("user") });
 ```
+
+Values set with `c.set` are on `res.locals` too, so views can use them.
+
+In TypeScript, declare your variables once to type `c.get`, `c.set` and `res.locals` everywhere:
+
+```ts title="src/types.ts"
+declare module "kaelum" {
+  interface Variables {
+    user: User;
+  }
+}
+```
+
+A declared variable is typed as present: declare the ones a middleware always sets. Undeclared keys still work, typed `unknown`.
+
+## Cookies
+
+```ts
+c.cookies.theme;                                   // read: an object of cookie names and values
+c.cookie("session", token, { maxAge: 86_400_000 }); // set
+c.clearCookie("session");                          // remove
+```
+
+`c.cookie` defaults to `httpOnly`, `sameSite: "lax"` and `path: "/"`, plus `secure` when `NODE_ENV` is `production`. Pass options to change any of them.
+
+## Files
+
+```ts
+app.get("/terms", (c) => c.file("legal/terms.pdf"));
+app.get("/exports/:id", (c) => c.download(`${c.params.id}.csv`, "export.csv", { root: "storage/exports" }));
+```
+
+- `c.file(path, options?)` sends a file, with the content type from its extension.
+- `c.download(path, filename?, options?)` sends it as an attachment.
+- A missing file answers 404. Relative paths start at the project root.
+
+:::caution
+When any part of the path comes from the request, pass `root`: the path then cannot leave that folder (`../` answers 403).
+:::
+
+Options: `root`, `maxAge` (cache), `headers`.
 
 ## Logging
 
@@ -117,13 +151,16 @@ Levels: `debug`, `info`, `warn`, `error`. Where the records go is configurable: 
 `c.req.raw` and `c.res.raw` are the Express request and response, for anything the context does not cover:
 
 ```ts
-app.get("/report", (c) =>
-  new Promise<void>((resolve, reject) => {
-    c.res.raw.download("./report.pdf", (err) => (err ? reject(err) : resolve()));
-  })
-);
+import { createReadStream } from "node:fs";
+
+app.get("/stream", (c) => {
+  c.res.raw.type("text/plain");
+  return new Promise<void>((resolve) => {
+    createReadStream("big.log").pipe(c.res.raw).on("finish", resolve);
+  });
+});
 ```
 
 :::caution
-Express methods that send asynchronously (`sendFile`, `download`, streams) must finish before the handler does. Return a promise that resolves when they are done, as above. Returning straight away would make Kaelum answer `204` before the file is sent.
+Express methods that send asynchronously (streams, `res.render` with a callback) must finish before the handler does. Return a promise that resolves when they are done, as above; otherwise Kaelum answers `204` first. For files and views, `c.file`, `c.download` and `c.render` already do this.
 :::

@@ -1,8 +1,26 @@
-import type { Request, Response } from "express";
+import path from "node:path";
+import type { CookieOptions, Request, Response } from "express";
 import { errorBody } from "./http-error.js";
 import { createLogger, defaultLogSink, type LogSink, type Logger } from "./logger.js";
 import type { ParamsOf } from "./routing/types.js";
 import type { ValidatedInput } from "./schema/validate.js";
+
+/**
+ * Values shared by middleware and handlers during a request. Declare the ones
+ * your app uses, once, to type `c.get()`, `c.set()` and `res.locals`:
+ *
+ * @example
+ * declare module "kaelum" {
+ *   interface Variables {
+ *     user: User;
+ *   }
+ * }
+ *
+ * // middleware: res.locals.user = await loadUser(req);
+ * // handler:    c.get("user").name
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled in by apps through declaration merging
+export interface Variables {}
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types requires it
@@ -11,8 +29,27 @@ declare global {
       /** The request ID, set when request IDs are enabled. Also `c.id`. */
       id?: string;
     }
+    // `res.locals` gets the same types as `c.get()`.
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- only extends Variables
+    interface Locals extends Variables {}
   }
 }
+
+/** Options for `c.file()` and `c.download()`. */
+export interface FileOptions {
+  /**
+   * Folder the path is relative to; the path cannot leave it. Set it whenever
+   * the path comes from the request. Default: the project root.
+   */
+  root?: string;
+  /** Cache-Control max-age, in ms or as a string such as `"1d"`. Default 0. */
+  maxAge?: number | string;
+  /** Extra response headers. */
+  headers?: Record<string, string>;
+}
+
+/** Defaults for `c.cookie()`: not readable by scripts, sent on same-site navigation, HTTPS-only in production. */
+const COOKIE_DEFAULTS: CookieOptions = { httpOnly: true, sameSite: "lax", path: "/" };
 
 declare const responded: unique symbol;
 
@@ -47,8 +84,8 @@ export class Context<
   /** Response helpers, plus the Express response as `c.res.raw`. */
   readonly res: ContextResponse;
 
-  #vars = new Map<string, unknown>();
   #validated: ValidatedInput;
+  #cookies: Record<string, string> | undefined;
   #sink: LogSink;
   #log: Logger | undefined;
 
@@ -103,15 +140,52 @@ export class Context<
     return this.req.raw.headers;
   }
 
-  /** Store a value for later in the same request. */
+  /**
+   * Store a value for the rest of the request. It lives on `res.locals`, so
+   * views and later middleware see it too. Keys declared in `Variables` are typed.
+   */
+  set<K extends keyof Variables>(key: K, value: Variables[K]): this;
+  set<K extends string>(key: K extends keyof Variables ? never : K, value: unknown): this;
   set(key: string, value: unknown): this {
-    this.#vars.set(key, value);
+    (this.res.raw.locals as Record<string, unknown>)[key] = value;
     return this;
   }
 
-  /** Read a value stored with `c.set()`. */
-  get<T = unknown>(key: string): T | undefined {
-    return this.#vars.get(key) as T | undefined;
+  /**
+   * Read a value set by middleware (`res.locals.user = ...`) or by `c.set()`.
+   * Keys declared in `Variables` are typed.
+   *
+   * @example
+   * app.get("/me", { use: [requireUser], handler: (c) => c.get("user") });
+   */
+  get<K extends keyof Variables>(key: K): Variables[K];
+  get<T = unknown>(key: string): T | undefined;
+  get(key: string): unknown {
+    return (this.res.raw.locals as Record<string, unknown>)[key];
+  }
+
+  /** Request cookies by name. Uses `req.cookies` when cookie-parser already parsed them. */
+  get cookies(): Record<string, string> {
+    return (this.#cookies ??= parseCookies(this.req.raw));
+  }
+
+  /**
+   * Set a cookie. Defaults: `httpOnly`, `sameSite: "lax"`, `path: "/"`, and
+   * `secure` when `NODE_ENV` is `production`. Options override them.
+   *
+   * @example
+   * c.cookie("session", token, { maxAge: 7 * 24 * 60 * 60 * 1000 });
+   */
+  cookie(name: string, value: string, options: CookieOptions = {}): this {
+    const secure = process.env.NODE_ENV === "production";
+    this.res.raw.cookie(name, value, { ...COOKIE_DEFAULTS, secure, ...options });
+    return this;
+  }
+
+  /** Remove a cookie. Pass the same `path` and `domain` it was set with, if any. */
+  clearCookie(name: string, options: CookieOptions = {}): this {
+    this.res.raw.clearCookie(name, { path: "/", ...options });
+    return this;
   }
 
   // --- responses ----------------------------------------------------------
@@ -214,6 +288,38 @@ export class Context<
     return this.json(errorBody(status, message, undefined, details), status);
   }
 
+  /**
+   * Send a file. Its content type comes from the extension. A missing file
+   * is a 404. Relative paths start at the project root.
+   *
+   * @example
+   * app.get("/terms", (c) => c.file("legal/terms.pdf"));
+   * app.get("/avatars/:name", (c) => c.file(c.params.name, { root: "uploads/avatars" }));
+   */
+  file(filePath: string, options: FileOptions = {}): Promise<Responded> {
+    return this.#send((res, done) => res.sendFile(...sendArgs(filePath, options), done));
+  }
+
+  /**
+   * Send a file as a download (`Content-Disposition: attachment`).
+   *
+   * @param filename - name the browser saves it as. Default: the file's own name
+   *
+   * @example
+   * app.get("/reports/:id", (c) => c.download(`reports/${c.params.id}.csv`, "report.csv", { root: "storage" }));
+   */
+  download(filePath: string, filename?: string, options: FileOptions = {}): Promise<Responded> {
+    const [target, sendOptions] = sendArgs(filePath, options);
+    const name = filename ?? path.basename(filePath);
+    return this.#send((res, done) => res.download(target, name, sendOptions, done));
+  }
+
+  #send(start: (res: Response, done: (err?: Error) => void) => void): Promise<Responded> {
+    return new Promise((resolve, reject) => {
+      start(this.res.raw, (err) => (err ? reject(err) : resolve(RESPONDED)));
+    });
+  }
+
   #empty(status: number): Responded {
     this.res.raw.status(status).end();
     return RESPONDED;
@@ -264,4 +370,33 @@ export class ContextResponse {
   get sent(): boolean {
     return this.raw.headersSent;
   }
+}
+
+/** Parse the Cookie header, or reuse what cookie-parser already parsed. */
+function parseCookies(req: Request): Record<string, string> {
+  if (req.cookies && typeof req.cookies === "object") return req.cookies as Record<string, string>;
+
+  const cookies: Record<string, string> = {};
+  for (const pair of (req.headers.cookie ?? "").split(";")) {
+    const index = pair.indexOf("=");
+    if (index === -1) continue;
+    const name = pair.slice(0, index).trim();
+    if (!name) continue;
+    let value = pair.slice(index + 1).trim();
+    if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      // Keep the raw value when it is not valid percent-encoding.
+    }
+    if (!(name in cookies)) cookies[name] = value;
+  }
+  return cookies;
+}
+
+/** Arguments for Express's sendFile/download: with a root, the path stays relative to it. */
+function sendArgs(filePath: string, { root, maxAge, headers }: FileOptions): [string, { root?: string; maxAge?: number | string; headers?: Record<string, string> }] {
+  const options = { maxAge, headers };
+  if (root) return [filePath, { ...options, root: path.resolve(process.cwd(), root) }];
+  return [path.resolve(process.cwd(), filePath), options];
 }

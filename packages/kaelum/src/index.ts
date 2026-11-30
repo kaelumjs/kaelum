@@ -20,7 +20,7 @@ export type {
   ViewsOptions,
 } from "./config.js";
 export { Context } from "./context.js";
-export type { ContextRequest, ContextResponse, Responded } from "./context.js";
+export type { ContextRequest, ContextResponse, FileOptions, Responded, Variables } from "./context.js";
 export { HttpError } from "./http-error.js";
 export type { ErrorBody, HttpErrorOptions } from "./http-error.js";
 export type { LogEntry, LogLevel, LogSink, Logger } from "./logger.js";
