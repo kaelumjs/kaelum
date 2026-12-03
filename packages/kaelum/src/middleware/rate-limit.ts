@@ -5,11 +5,15 @@ import { errorBody } from "../http-error.js";
 
 /** Where hit counts are kept. Implement it to share limits across processes (Redis...). */
 export interface RateLimitStore {
+  /** Count one hit for `key`; return the hits in the current window and when it resets (ms timestamp). */
   increment(key: string): { totalHits: number; resetTime: number };
+  /** Forget the hits of `key`. */
   resetKey(key: string): void;
+  /** Release timers and connections. */
   shutdown(): void;
 }
 
+/** Options of `rateLimit()` and `security.rateLimit`. */
 export interface RateLimitOptions {
   /** Window length in ms. Default 15 minutes. */
   windowMs?: number;
@@ -33,7 +37,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types requires it
   namespace Express {
     interface Request {
-      /** Set by the rate limiter. */
+      /** Set by the rate limiter: the limit, requests left in the window, and when it resets (ms timestamp). */
       rateLimit?: { limit: number; remaining: number; resetTime: number };
     }
   }

@@ -2,8 +2,11 @@ export type LogLevel = "debug" | "info" | "warn" | "error";
 
 /** One log record, as handed to the log sink. */
 export interface LogEntry {
+  /** `debug`, `info`, `warn` or `error`. */
   level: LogLevel;
+  /** The message passed to the logger. */
   message: string;
+  /** When the record was written. */
   time: Date;
   /** Set for records written through `c.log`. */
   requestId?: string;
@@ -14,11 +17,22 @@ export interface LogEntry {
 /** Where log records go. Replace it to send logs to pino, a file, a service... */
 export type LogSink = (entry: LogEntry) => void;
 
-/** The logger behind `app.log` and `c.log`. */
+/**
+ * The logger behind `app.log` and `c.log`. Records go to the `observability.logger`
+ * sink: JSON lines in production, the console otherwise.
+ *
+ * @example
+ * c.log.info("order created", { orderId: order.id });
+ * c.log.error("payment failed", { err });
+ */
 export interface Logger {
+  /** Detail for debugging. */
   debug(message: string, data?: Record<string, unknown>): void;
+  /** Something worth recording happened. */
   info(message: string, data?: Record<string, unknown>): void;
+  /** Something unexpected that the app handled. */
   warn(message: string, data?: Record<string, unknown>): void;
+  /** Something failed. Pass the error as `{ err }` to keep its stack. */
   error(message: string, data?: Record<string, unknown>): void;
 }
 
