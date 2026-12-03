@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0-alpha.4](https://github.com/kaelumjs/kaelum/compare/kaelum-v2.0.0-alpha.3...kaelum-v2.0.0-alpha.4) (2026-12-03)
+
+
+### Features
+
+* add app.group for routes that share a prefix and middleware ([a91530a](https://github.com/kaelumjs/kaelum/commit/a91530afa4be3def799363a712a30362ade0127b))
+* add app.group for routes that share a prefix and middleware ([#108](https://github.com/kaelumjs/kaelum/issues/108)) ([cbb9227](https://github.com/kaelumjs/kaelum/commit/cbb92271f98e33a4d2db63c8e6ded6e036d3199f))
+* add cookies, files, typed variables and 404 suggestions to the context ([eec1059](https://github.com/kaelumjs/kaelum/commit/eec105994bcd9a922506fe475e400fe3ed5a430d))
+* add cookies, files, typed variables and 404 suggestions to the context ([#112](https://github.com/kaelumjs/kaelum/issues/112)) ([1ea4fe7](https://github.com/kaelumjs/kaelum/commit/1ea4fe7676bfeda8d817a1d8590e8a8a213d1345))
+* send test requests over node:http with a cookie jar, and document the public API ([a37ea65](https://github.com/kaelumjs/kaelum/commit/a37ea65ab65e3431ed78fb45687b86b59f0ab1e9))
+* send test requests over node:http with a cookie jar, and document the public API ([#113](https://github.com/kaelumjs/kaelum/issues/113)) ([4c962ad](https://github.com/kaelumjs/kaelum/commit/4c962ad39fd1106ff18d308195f050f0f5e4c381))
+
 ## [2.0.0-alpha.3](https://github.com/kaelumjs/kaelum/compare/kaelum-v2.0.0-alpha.2...kaelum-v2.0.0-alpha.3) (2026-11-25)
 
 

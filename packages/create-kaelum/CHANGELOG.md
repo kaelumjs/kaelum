@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.4](https://github.com/kaelumjs/kaelum/compare/create-kaelum-v2.0.0-alpha.3...create-kaelum-v2.0.0-alpha.4) (2026-12-03)
+
+
+### Features
+
+* add cookies, files, typed variables and 404 suggestions to the context ([eec1059](https://github.com/kaelumjs/kaelum/commit/eec105994bcd9a922506fe475e400fe3ed5a430d))
+* add cookies, files, typed variables and 404 suggestions to the context ([#112](https://github.com/kaelumjs/kaelum/issues/112)) ([1ea4fe7](https://github.com/kaelumjs/kaelum/commit/1ea4fe7676bfeda8d817a1d8590e8a8a213d1345))
+
 ## [2.0.0-alpha.3](https://github.com/kaelumjs/kaelum/compare/create-kaelum-v2.0.0-alpha.2...create-kaelum-v2.0.0-alpha.3) (2026-11-25)
 
 
