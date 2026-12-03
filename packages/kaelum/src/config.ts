@@ -9,6 +9,7 @@ import type { Context } from "./context.js";
 import { defaultLogSink, type LogSink } from "./logger.js";
 import type { ServeStaticOptions } from "./middleware/static.js";
 
+/** The `static` option as an object. */
 export interface StaticOptions extends ServeStaticOptions {
   /** Folder to serve, relative to the project root. */
   dir: string;
@@ -16,6 +17,7 @@ export interface StaticOptions extends ServeStaticOptions {
   prefix?: string;
 }
 
+/** The `views` option as an object. */
 export interface ViewsOptions {
   /**
    * Package name of the view engine, installed in the project. Default `"ejs"`.
@@ -26,7 +28,15 @@ export interface ViewsOptions {
   dir?: string;
 }
 
-export type RedirectTarget = string | { to: string; status?: 301 | 302 | 303 | 307 | 308 };
+/** Where a path in `redirects` goes: a URL (302), or a URL and a status (301 for permanent moves). */
+export type RedirectTarget =
+  | string
+  | {
+      /** URL to redirect to. */
+      to: string;
+      /** Default 302. */
+      status?: 301 | 302 | 303 | 307 | 308;
+    };
 
 /** CSRF protection options. */
 export interface CsrfConfig extends CsrfOptions {
@@ -43,8 +53,11 @@ export interface CsrfConfig extends CsrfOptions {
 export interface CorsOptions {
   /** Allowed origin(s). `true` reflects the request origin; `"*"` allows any. */
   origin?: boolean | string | RegExp | Array<string | RegExp>;
+  /** Allowed methods. Default: GET, HEAD, PUT, PATCH, POST, DELETE. */
   methods?: string | string[];
+  /** Request headers the browser may send. Default: the ones the preflight asks for. */
   allowedHeaders?: string | string[];
+  /** Response headers the browser may read, e.g. `["X-Request-Id"]`. */
   exposedHeaders?: string | string[];
   /** Send `Access-Control-Allow-Credentials`. Never combine with `origin: "*"`. */
   credentials?: boolean;
@@ -52,6 +65,7 @@ export interface CorsOptions {
   maxAge?: number;
 }
 
+/** The `observability.requestId` option as an object. */
 export interface RequestIdOptions {
   /** Header read from the request and written to the response. Default `X-Request-Id`. */
   header?: string;
@@ -59,6 +73,7 @@ export interface RequestIdOptions {
   generate?: () => string;
 }
 
+/** The `health` option as an object. */
 export interface HealthOptions {
   /** Default `/health`. */
   path?: string;
@@ -69,6 +84,7 @@ export interface HealthOptions {
   check?: () => unknown;
 }
 
+/** The `shutdown` option as an object. */
 export interface ShutdownOptions {
   /** Milliseconds to wait for open requests before closing their connections. Default 10000. */
   timeout?: number;
@@ -76,6 +92,7 @@ export interface ShutdownOptions {
   signals?: NodeJS.Signals[];
 }
 
+/** The `body` option. */
 export interface BodyOptions {
   /** Largest accepted body, as bytes or a string such as `"1mb"`. Default `"100kb"`. */
   limit?: number | string;
@@ -93,6 +110,7 @@ export interface BodyOptions {
  * below turns a default off or adjusts it.
  */
 export interface KaelumOptions {
+  /** Security headers, CORS, rate limiting, CSRF and IP rules. See https://kaelumjs.matthcodes.dev/guide/security/ */
   security?: {
     /** Security headers via Helmet. Default on. `false` disables, an object configures. */
     helmet?: boolean | HelmetOptions;
@@ -110,6 +128,7 @@ export interface KaelumOptions {
     ipRestriction?: IpRestrictionOptions;
   };
 
+  /** Request IDs, request logs, the logger and Server-Timing. See https://kaelumjs.matthcodes.dev/guide/observability/ */
   observability?: {
     /** `X-Request-Id` on every request and response, and `c.id`. Default on. */
     requestId?: boolean | RequestIdOptions;
@@ -180,6 +199,7 @@ export interface KaelumOptions {
    */
   etag?: boolean | "weak" | "strong";
 
+  /** How JSON responses are written. */
   json?: {
     /**
      * Indent JSON responses. `true` always; `"query"` only when the URL has
@@ -232,7 +252,7 @@ export interface KaelumOptions {
   onError?: (err: unknown, c: Context) => unknown;
 }
 
-/** `KaelumOptions` with every default filled in. */
+/** @internal `KaelumOptions` with every default filled in. */
 export interface ResolvedOptions {
   helmet: false | HelmetOptions;
   cors: false | CorsOptions;

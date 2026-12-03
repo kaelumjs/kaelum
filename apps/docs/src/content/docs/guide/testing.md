@@ -55,9 +55,31 @@ Options: `headers`, `query` (an object appended to the path), and `body` for `re
 | `body` | parsed JSON for JSON responses, the text otherwise, `undefined` when empty |
 | `text` | the raw body |
 
+The client sends exactly the request you describe and returns the app's real answer, so conditional requests work as in a browser:
+
+```ts
+const first = await client.get("/users");
+const again = await client.get("/users", { headers: { "If-None-Match": first.headers.get("etag")! } });
+assert.equal(again.status, 304);
+```
+
 Redirects are not followed, so they can be asserted on.
+
+## Cookies
+
+Cookies the app sets are kept and sent with the following requests, like a browser does, so a login carries over:
+
+```ts
+await client.post("/login", { email, password });
+const me = await client.get("/me"); // sent with the session cookie
+
+client.cookies;        // { session: "..." }
+client.clearCookies(); // act as a logged-out visitor
+```
+
+Cookies the app clears are dropped. A `Cookie` header passed in `headers` replaces the stored cookies for that request.
 
 ## Tips
 
-- Request logs are off when `NODE_ENV` is `test`. The templates set it at the top of the test file.
+- Request logs are off when `NODE_ENV` is `test`. Vitest and Jest set it; with `node --test`, run `NODE_ENV=test node --test` to keep the output quiet.
 - An app loaded by `testApp(() => import(...))` installs no signal handlers and opens no port until the first request.

@@ -112,12 +112,22 @@ export class Context<
     return (this.#log ??= createLogger(this.#sink, this.id));
   }
 
-  /** Path params, typed from the route path, or from the `params` schema when there is one. */
+  /**
+   * Path params, typed from the route path, or from the `params` schema when there is one.
+   *
+   * @example
+   * app.get("/users/:id", (c) => findUser(c.params.id)); // c.params: { id: string }
+   */
   get params(): Params {
     return ("params" in this.#validated ? this.#validated.params : this.req.raw.params) as Params;
   }
 
-  /** Query string: the `query` schema's output when there is one, the parsed query otherwise. */
+  /**
+   * Query string: the `query` schema's output when there is one, the parsed query otherwise.
+   *
+   * @example
+   * app.get("/search", { query: k.object({ q: k.string() }), handler: (c) => search(c.query.q) });
+   */
   get query(): Query {
     return ("query" in this.#validated ? this.#validated.query : this.req.raw.query) as Query;
   }
@@ -237,23 +247,40 @@ export class Context<
     });
   }
 
-  /** Redirect to another URL. */
+  /**
+   * Redirect to another URL. Default status 302.
+   *
+   * @example
+   * return c.redirect("/login");
+   * return c.redirect("/new-home", 301);
+   */
   redirect(url: string, status = 302): Responded {
     this.res.raw.redirect(status, url);
     return RESPONDED;
   }
 
-  /** 200 with a JSON body. */
+  /** 200 with a JSON body. Same as returning the value, but explicit. */
   ok(data?: unknown): Responded {
     return data === undefined ? this.#empty(200) : this.json(data, 200);
   }
 
-  /** 201 with a JSON body. */
+  /**
+   * 201 with a JSON body, for something just created.
+   *
+   * @example
+   * return c.created(await db.users.create(c.body));
+   */
   created(data?: unknown): Responded {
     return data === undefined ? this.#empty(201) : this.json(data, 201);
   }
 
-  /** 204 with no body. */
+  /**
+   * 204 with no body.
+   *
+   * @example
+   * await db.users.delete(c.params.id);
+   * return c.noContent();
+   */
   noContent(): Responded {
     return this.#empty(204);
   }
@@ -333,6 +360,7 @@ export class ContextRequest {
     readonly raw: Request
   ) {}
 
+  /** HTTP method, upper case: `GET`, `POST`, ... */
   get method(): string {
     return this.raw.method;
   }

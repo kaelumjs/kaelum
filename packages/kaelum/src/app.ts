@@ -117,7 +117,15 @@ export class Kaelum {
     return this.express;
   }
 
-  /** Add Express middleware, optionally limited to a path prefix. */
+  /**
+   * Add Express middleware for every request, or for requests under a path.
+   * It runs before the routes, even when added after them. Any Express
+   * middleware works.
+   *
+   * @example
+   * app.use(compression());
+   * app.use("/admin", requireAdmin);
+   */
   use(...middleware: Middleware[]): this;
   use(path: string, ...middleware: Middleware[]): this;
   use(...args: [string | Middleware, ...Middleware[]]): this {
@@ -169,7 +177,13 @@ export class Kaelum {
     return this;
   }
 
-  /** Register a single `GET` endpoint. Shortcut for `app.route(path, { get })`. */
+  /**
+   * Register a single `GET` endpoint. Shortcut for `app.route(path, { get })`.
+   *
+   * @example
+   * app.get("/users/:id", (c) => findUser(c.params.id));
+   * app.get("/search", { query: k.object({ q: k.string() }), handler: (c) => search(c.query.q) });
+   */
   get<const P extends string, T extends [unknown]>(path: P, ...endpoint: SingleEndpoint<T, P>): this {
     return this.#single("get", path, endpoint[0]);
   }
@@ -257,7 +271,12 @@ export class Kaelum {
     return this;
   }
 
-  /** Every registered endpoint, in registration order. */
+  /**
+   * Every registered endpoint, in registration order.
+   *
+   * @example
+   * app.routes(); // [{ method: "GET", path: "/users" }, { method: "POST", path: "/users" }]
+   */
   routes(): RouteInfo[] {
     return this.#table.list();
   }

@@ -1,9 +1,17 @@
 // Entry point for `kaelum/testing`
-import { createServer, type RequestListener, type Server } from "node:http";
+import {
+  createServer,
+  request as httpRequest,
+  type IncomingHttpHeaders,
+  type RequestListener,
+  type Server,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 import { testingState } from "./testing-state.js";
 
+/** Options of a test request. */
 export interface TestRequestOptions {
+  /** Request headers. A `cookie` header here replaces the client's stored cookies for this request. */
   headers?: Record<string, string>;
   /** Appended to the path as a query string. */
   query?: Record<string, string | number | boolean>;
@@ -11,8 +19,11 @@ export interface TestRequestOptions {
   body?: unknown;
 }
 
+/** A response, read in full. */
 export interface TestResponse {
+  /** HTTP status. */
   status: number;
+  /** Response headers: `res.headers.get("x-request-id")`, `res.headers.getSetCookie()`. */
   headers: Headers;
   /** The parsed JSON for a JSON response, the text otherwise, `undefined` when empty. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests assert on it freely
@@ -24,14 +35,29 @@ export interface TestResponse {
 type BodylessCall = (path: string, options?: Omit<TestRequestOptions, "body">) => Promise<TestResponse>;
 type BodyCall = (path: string, body?: unknown, options?: Omit<TestRequestOptions, "body">) => Promise<TestResponse>;
 
+/** Sends requests to the app under test. Made by `testApp()`. */
 export interface TestClient {
+  /** A request with any method. */
   request(method: string, path: string, options?: TestRequestOptions): Promise<TestResponse>;
+  /** `GET path`. Example: `await client.get("/users", { query: { page: 2 } })`. */
   get: BodylessCall;
+  /** `HEAD path`. */
   head: BodylessCall;
+  /** `DELETE path`. */
   delete: BodylessCall;
+  /** `POST path` with a JSON (or string) body. Example: `await client.post("/users", { name: "Ada" })`. */
   post: BodyCall;
+  /** `PUT path` with a body. */
   put: BodyCall;
+  /** `PATCH path` with a body. */
   patch: BodyCall;
+  /**
+   * Cookies the app has set so far, by name. They are sent with every
+   * following request, like a browser does, so a login carries over.
+   */
+  readonly cookies: Record<string, string>;
+  /** Forget every stored cookie, e.g. to act as a logged-out visitor. */
+  clearCookies(): void;
   /** Stop the test server. Call it when the tests are done. */
   close(): Promise<void>;
 }
@@ -107,28 +133,38 @@ function client(app: AppLike): TestClient {
       });
     }));
 
+  const jar = new Map<string, string>();
+
   const request: TestClient["request"] = async (method, path, options = {}) => {
     const url = new URL(path, await listen());
     for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, String(value));
 
-    const headers = new Headers(options.headers);
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(options.headers ?? {})) headers[key.toLowerCase()] = value;
+    if (!("cookie" in headers) && jar.size > 0) {
+      headers.cookie = [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+    }
+
     let body: string | undefined;
     if (typeof options.body === "string") {
       body = options.body;
     } else if (options.body !== undefined) {
       body = JSON.stringify(options.body);
-      if (!headers.has("content-type")) headers.set("content-type", "application/json");
+      headers["content-type"] ??= "application/json";
     }
+    if (body !== undefined) headers["content-length"] = String(Buffer.byteLength(body));
 
-    const res = await fetch(url, { method: method.toUpperCase(), headers, body, redirect: "manual" });
-    const text = await res.text();
-    const isJson = /\bjson\b/i.test(res.headers.get("content-type") ?? "");
+    // node:http rather than fetch: fetch adds headers of its own (cache-control
+    // on conditional requests, for one), and tests must see the app's real answer.
+    const res = await send(method.toUpperCase(), url, headers, body);
+    storeCookies(jar, res.headers["set-cookie"]);
 
+    const isJson = /\bjson\b/i.test(String(res.headers["content-type"] ?? ""));
     return {
       status: res.status,
-      headers: res.headers,
-      body: text === "" ? undefined : isJson ? JSON.parse(text) : text,
-      text,
+      headers: toHeaders(res.headers),
+      body: res.text === "" ? undefined : isJson ? JSON.parse(res.text) : res.text,
+      text: res.text,
     };
   };
 
@@ -149,6 +185,12 @@ function client(app: AppLike): TestClient {
     post: withBody("POST"),
     put: withBody("PUT"),
     patch: withBody("PATCH"),
+    get cookies() {
+      return Object.fromEntries(jar);
+    },
+    clearCookies() {
+      jar.clear();
+    },
     close() {
       const current = server;
       server = undefined;
@@ -157,9 +199,60 @@ function client(app: AppLike): TestClient {
 
       return new Promise((resolve) => {
         current.close(() => resolve());
-        // fetch keeps connections alive; without this, close would wait for them to time out.
+        // Requests use no keep-alive agent, but a test may still hold a connection open.
         current.closeAllConnections();
       });
     },
   };
+}
+
+interface RawResponse {
+  status: number;
+  headers: IncomingHttpHeaders;
+  text: string;
+}
+
+function send(method: string, url: URL, headers: Record<string, string>, body?: string): Promise<RawResponse> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(url, { method, headers, agent: false }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () =>
+        resolve({ status: res.statusCode ?? 0, headers: res.headers, text: Buffer.concat(chunks).toString("utf8") })
+      );
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+function toHeaders(raw: IncomingHttpHeaders): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(raw)) {
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item);
+  }
+  return headers;
+}
+
+/** Keep the name and value of each Set-Cookie; drop cookies the app expired. */
+function storeCookies(jar: Map<string, string>, setCookie: string[] | undefined): void {
+  for (const line of setCookie ?? []) {
+    const [pair = "", ...attributes] = line.split(";");
+    const index = pair.indexOf("=");
+    if (index < 1) continue;
+    const name = pair.slice(0, index).trim();
+    const value = pair.slice(index + 1).trim();
+
+    const expired = attributes.some((attribute) => {
+      const [key = "", raw = ""] = attribute.split("=").map((part) => part.trim());
+      if (key.toLowerCase() === "max-age") return Number(raw) <= 0;
+      if (key.toLowerCase() === "expires") return Date.parse(raw) <= Date.now();
+      return false;
+    });
+
+    if (expired) jar.delete(name);
+    else jar.set(name, value);
+  }
 }

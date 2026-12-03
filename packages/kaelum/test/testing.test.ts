@@ -141,3 +141,58 @@ describe("testApp(() => import(...))", () => {
     );
   });
 });
+
+describe("testApp over node:http", () => {
+  const app = kaelum({ shutdown: false, health: false });
+  app.get("/data", () => [{ id: 1 }]);
+  app.post("/login", (c) => c.cookie("session", "s-123").cookie("theme", "dark").created());
+  app.get("/me", (c) => ({ session: c.cookies.session ?? null, theme: c.cookies.theme ?? null }));
+  app.post("/logout", (c) => c.clearCookie("session").noContent());
+  app.post("/echo", (c) => c.body);
+
+  const client = testApp(app);
+  afterAll(() => client.close());
+
+  test("conditional requests get a 304, as a browser would", async () => {
+    const first = await client.get("/data");
+    const etag = first.headers.get("etag");
+    expect(etag).toBeTruthy();
+
+    const again = await client.get("/data", { headers: { "If-None-Match": etag ?? "" } });
+    expect(again.status).toBe(304);
+    expect(again.body).toBeUndefined();
+  });
+
+  test("cookies set by the app are sent on the next requests, and cleared ones go away", async () => {
+    expect((await client.get("/me")).body).toEqual({ session: null, theme: null });
+
+    await client.post("/login");
+    expect(client.cookies).toEqual({ session: "s-123", theme: "dark" });
+    expect((await client.get("/me")).body).toEqual({ session: "s-123", theme: "dark" });
+
+    await client.post("/logout");
+    expect(client.cookies).toEqual({ theme: "dark" });
+    expect((await client.get("/me")).body).toEqual({ session: null, theme: "dark" });
+
+    client.clearCookies();
+    expect((await client.get("/me")).body).toEqual({ session: null, theme: null });
+  });
+
+  test("a cookie header passed by the test wins over stored cookies", async () => {
+    await client.post("/login");
+    const res = await client.get("/me", { headers: { Cookie: "session=manual" } });
+    expect(res.body).toEqual({ session: "manual", theme: null });
+    client.clearCookies();
+  });
+
+  test("Set-Cookie headers stay readable on the response", async () => {
+    const res = await client.post("/login");
+    expect(res.headers.getSetCookie()).toHaveLength(2);
+    client.clearCookies();
+  });
+
+  test("non-ASCII bodies round-trip", async () => {
+    const res = await client.post("/echo", { name: "Ação ✓" });
+    expect(res.body).toEqual({ name: "Ação ✓" });
+  });
+});

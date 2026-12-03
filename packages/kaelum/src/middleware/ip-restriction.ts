@@ -5,6 +5,7 @@ import type { Request, Response } from "express";
 import { errorBody } from "../http-error.js";
 import type { Middleware } from "../routing/types.js";
 
+/** Options of `ipRestriction()` and `security.ipRestriction`. */
 export interface IpRestrictionOptions {
   /** IPs or CIDR ranges always allowed. Wins over `deny`. */
   allow?: string[];

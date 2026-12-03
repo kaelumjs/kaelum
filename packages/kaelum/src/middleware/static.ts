@@ -1,6 +1,7 @@
 import express from "express";
 import type { Middleware } from "../routing/types.js";
 
+/** Options of `serveStatic()` and the `static` option. */
 export interface ServeStaticOptions {
   /** Cache-Control max-age, in ms or as a string such as `"1d"`. Default 0. */
   maxAge?: number | string;
