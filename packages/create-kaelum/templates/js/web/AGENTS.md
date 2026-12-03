@@ -36,7 +36,7 @@ export default function blogRoutes(app) {
 }
 ```
 
-Call it from `src/app.js`: `blogRoutes(app)`. Views start with `<%- include("partials/header") %>` and end with `<%- include("partials/footer") %>`, and receive `title`.
+Call it from `src/app.js`: `blogRoutes(app)`. When several areas share a prefix and middleware, `const api = app.group("/api", requireUser)` and pass `api` instead of `app`. Views start with `<%- include("partials/header") %>` and end with `<%- include("partials/footer") %>`, and receive `title`.
 
 ## Rules
 

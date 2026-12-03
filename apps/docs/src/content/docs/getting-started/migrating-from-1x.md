@@ -11,6 +11,7 @@ Kaelum 2.0 replaces the 1.x API. The app is no longer an Express app with method
 
 | 1.x | 2.0 |
 | --- | --- |
+| `npx kaelum create my-app` | `npm create kaelum@next my-app` |
 | `const app = require("kaelum")()` | `import kaelum from "kaelum"; const app = kaelum()` |
 | `app.setConfig({ ... })` | `kaelum({ ... })`, see [Configuration](/guide/configuration/) |
 | `app.addRoute(path, tree)` | `app.route(path, tree)` |
@@ -26,7 +27,10 @@ Kaelum 2.0 replaces the 1.x API. The app is no longer an Express app with method
 | `app.useMethodNotAllowed()` | built in |
 | `app.onShutdown(fn)` | `app.onClose(fn)` |
 | `app.plugin(fn, opts)` | `app.plugin(fn, opts)`, the plugin receives the 2.0 app |
-| `kaelum/test` | `kaelum/testing` |
+| `res.locals.user` read in a handler | `c.get("user")`; `res.locals` still works in middleware |
+| `req.cookies` (cookie-parser), `res.cookie()` | `c.cookies`, `c.cookie()`, `c.clearCookie()` |
+| `res.sendFile()`, `res.download()` | `c.file()`, `c.download()` |
+| `kaelum/test` (supertest) | `kaelum/testing`: `await testApp(() => import("./src/app.ts"))`, no extra dependency |
 | `.env` loaded on import | still loaded on import; `KAELUM_ENV_FILES=false` turns it off |
 | `views: { engine: "ejs", path }` | `kaelum({ views: true })` + `c.render()`, with `ejs` installed in the project |
 | `static: "public"` (always on) | `kaelum({ static: "public" })` (opt-in) |

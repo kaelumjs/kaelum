@@ -70,7 +70,8 @@ X-Request-Id: 5f0c3c1e-8a2b-4d7e-9c1a-2b6f0e4d8a11
     label: "app.test.ts",
     code: `import { testApp } from "kaelum/testing";
 
-const client = testApp(createApp());
+// Loads src/app.ts without opening a port.
+const client = await testApp(() => import("../src/app.ts"));
 
 test("creates a user", async () => {
   const res = await client.post("/users", { name: "Ada" });
