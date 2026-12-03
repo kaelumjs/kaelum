@@ -76,6 +76,10 @@ app.resource("/posts", {
   remove: (c) => c.noContent(),
 });
 
+// Routes that share a prefix and middleware
+const admin = app.group("/admin", requireAdmin);
+admin.get("/stats", () => stats());
+
 // A single route, with its own middleware
 app.post("/login", { use: [rateLimit({ max: 5 })], handler: login });
 

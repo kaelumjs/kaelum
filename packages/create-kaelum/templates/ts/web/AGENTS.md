@@ -40,7 +40,7 @@ export default function blogRoutes(app: Kaelum) {
 }
 ```
 
-Call it from `src/app.ts`: `blogRoutes(app)`. Views start with `<%- include("partials/header") %>` and end with `<%- include("partials/footer") %>`, and receive `title`.
+Call it from `src/app.ts`: `blogRoutes(app)`. When several areas share a prefix and middleware, `const api = app.group("/api", requireUser)` and pass `api` instead of `app`. Views start with `<%- include("partials/header") %>` and end with `<%- include("partials/footer") %>`, and receive `title`.
 
 ## Rules
 

@@ -41,6 +41,9 @@ await app.start(3000);
 | Validation | pick a library and wire it | `body`, `query`, `params` schemas on the route |
 | Types for params and body | write them by hand | inferred from the path and the schema |
 | 405 and `Allow` | not built in | automatic |
+| `.env` files | install and load `dotenv` | loaded on import |
+| Static files and views | wire `serve-static` and an engine | `static` and `views` options, `c.render()` |
+| Testing | install `supertest` | `kaelum/testing`, no extra dependency |
 
 ## Still Express
 

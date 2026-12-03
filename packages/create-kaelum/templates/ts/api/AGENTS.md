@@ -45,7 +45,7 @@ export default function projectRoutes(app: Kaelum) {
 }
 ```
 
-Call it from `src/app.ts`: `projectRoutes(app)`. For plain CRUD, `app.resource(path, { list, create, get, update, replace, remove })` is shorter.
+Call it from `src/app.ts`: `projectRoutes(app)`. When several areas share a prefix and middleware, `const api = app.group("/api", requireUser)` and pass `api` instead of `app`. For plain CRUD, `app.resource(path, { list, create, get, update, replace, remove })` is shorter.
 
 ## Rules
 

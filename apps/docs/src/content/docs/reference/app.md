@@ -76,3 +76,7 @@ See [Using with Express](/guide/express/).
 | `ParamsOf<P>` | the params of a path: `ParamsOf<"/a/:id">` is `{ id: string }` |
 | `Plugin<Options>` | a plugin function |
 | `RouteInfo` | an item of `app.routes()` |
+| `RouteGroup<P>` | made by `app.group()`; `P` is the full prefix |
+| `Variables` | the values shared through `c.get` / `c.set` / `res.locals`; extend it with `declare module "kaelum"` |
+| `StaticOptions`, `ViewsOptions`, `RedirectTarget` | the `static`, `views` and `redirects` options |
+| `FileOptions` | the options of `c.file()` and `c.download()` |

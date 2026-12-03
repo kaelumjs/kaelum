@@ -11,7 +11,9 @@ sidebar:
 const server = await app.start(3000);
 ```
 
-`start()` resolves once the server is listening, with the Node `http.Server`. Without a port it uses `process.env.PORT`, then `3000`.
+`start()` resolves once the server is listening, with the Node `http.Server`, and logs `Kaelum listening on http://localhost:3000`. The port is, in order: the one passed, `PORT` from the environment, the [`port` option](/guide/configuration/#port), then 3000.
+
+The `await` is optional. As the last line of the app file, `app.start()` alone is enough; if the port is taken, the process exits with the error.
 
 ## Graceful shutdown
 
